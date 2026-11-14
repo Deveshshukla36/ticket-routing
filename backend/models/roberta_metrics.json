@@ -1,0 +1,161 @@
+{
+  "verified": true,
+  "deployed": false,
+  "model_version": "roberta-intent-20261114-020349",
+  "architecture": "RoBERTa-base fine-tuned (sequence classification)",
+  "base_model": "roberta-base",
+  "accuracy": 0.855,
+  "f1_weighted": 0.8537,
+  "evaluated_on": "independent holdout (n=200)",
+  "test_samples": 200,
+  "train_samples": 768,
+  "validation_accuracy": 0.8723,
+  "validation_templates": 24,
+  "epochs_run": 5.0,
+  "labels": [
+    "Account Access",
+    "Billing",
+    "Bug Report",
+    "Cancellation",
+    "Complaint",
+    "Feature Request",
+    "General Inquiry",
+    "Technical Issue"
+  ],
+  "per_class_source": "holdout",
+  "per_class": {
+    "Account Access": {
+      "precision": 0.8148,
+      "recall": 0.88,
+      "f1-score": 0.8462,
+      "support": 25
+    },
+    "Billing": {
+      "precision": 0.8889,
+      "recall": 0.96,
+      "f1-score": 0.9231,
+      "support": 25
+    },
+    "Bug Report": {
+      "precision": 0.8148,
+      "recall": 0.88,
+      "f1-score": 0.8462,
+      "support": 25
+    },
+    "Cancellation": {
+      "precision": 0.9231,
+      "recall": 0.96,
+      "f1-score": 0.9412,
+      "support": 25
+    },
+    "Complaint": {
+      "precision": 0.9565,
+      "recall": 0.88,
+      "f1-score": 0.9167,
+      "support": 25
+    },
+    "Feature Request": {
+      "precision": 0.8947,
+      "recall": 0.68,
+      "f1-score": 0.7727,
+      "support": 25
+    },
+    "General Inquiry": {
+      "precision": 0.7778,
+      "recall": 0.84,
+      "f1-score": 0.8077,
+      "support": 25
+    },
+    "Technical Issue": {
+      "precision": 0.7917,
+      "recall": 0.76,
+      "f1-score": 0.7755,
+      "support": 25
+    }
+  },
+  "confusion": {
+    "Account Access": {
+      "Account Access": 22,
+      "Billing": 0,
+      "Bug Report": 0,
+      "Cancellation": 1,
+      "Complaint": 0,
+      "Feature Request": 0,
+      "General Inquiry": 0,
+      "Technical Issue": 2
+    },
+    "Billing": {
+      "Account Access": 1,
+      "Billing": 24,
+      "Bug Report": 0,
+      "Cancellation": 0,
+      "Complaint": 0,
+      "Feature Request": 0,
+      "General Inquiry": 0,
+      "Technical Issue": 0
+    },
+    "Bug Report": {
+      "Account Access": 0,
+      "Billing": 2,
+      "Bug Report": 22,
+      "Cancellation": 0,
+      "Complaint": 0,
+      "Feature Request": 0,
+      "General Inquiry": 1,
+      "Technical Issue": 0
+    },
+    "Cancellation": {
+      "Account Access": 1,
+      "Billing": 0,
+      "Bug Report": 0,
+      "Cancellation": 24,
+      "Complaint": 0,
+      "Feature Request": 0,
+      "General Inquiry": 0,
+      "Technical Issue": 0
+    },
+    "Complaint": {
+      "Account Access": 0,
+      "Billing": 0,
+      "Bug Report": 0,
+      "Cancellation": 1,
+      "Complaint": 22,
+      "Feature Request": 0,
+      "General Inquiry": 0,
+      "Technical Issue": 2
+    },
+    "Feature Request": {
+      "Account Access": 1,
+      "Billing": 0,
+      "Bug Report": 1,
+      "Cancellation": 0,
+      "Complaint": 0,
+      "Feature Request": 17,
+      "General Inquiry": 5,
+      "Technical Issue": 1
+    },
+    "General Inquiry": {
+      "Account Access": 1,
+      "Billing": 1,
+      "Bug Report": 0,
+      "Cancellation": 0,
+      "Complaint": 0,
+      "Feature Request": 2,
+      "General Inquiry": 21,
+      "Technical Issue": 0
+    },
+    "Technical Issue": {
+      "Account Access": 1,
+      "Billing": 0,
+      "Bug Report": 4,
+      "Cancellation": 0,
+      "Complaint": 1,
+      "Feature Request": 0,
+      "General Inquiry": 0,
+      "Technical Issue": 19
+    }
+  },
+  "trained_on": "NVIDIA GeForce RTX 3050 Laptop GPU",
+  "created_at": "2026-11-14T02:03:50+00:00",
+  "source": "backend/train_transformer.py (template-disjoint validation, checkpoint by validation loss, holdout scored once)"
+}

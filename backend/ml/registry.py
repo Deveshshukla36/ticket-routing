@@ -16,7 +16,12 @@ from ml.evaluation import HOLDOUT_PATH, EvaluationReport, evaluate, load_holdout
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MODELS_DIR = BASE_DIR / "models"
-ROBERTA_METRICS = "roberta_metrics.json"
+# Transformer results, exported from backend/train_transformer.py runs (verified: true).
+TRANSFORMERS = {
+    "C": {"file": "roberta_metrics.json", "name": "RoBERTa-base Fine-Tuned", "short": "RoBERTa"},
+    "D": {"file": "bert_metrics.json", "name": "BERT-base Fine-Tuned", "short": "BERT"},
+}
+VARIANT_ALIASES = {"ROBERTA": "C", "TRANSFORMER": "C", "BERT": "D"}
 
 
 @lru_cache(maxsize=2)
@@ -46,9 +51,10 @@ class ModelRegistry:
 
     def get_metrics(self, variant: str = "A") -> Dict[str, Any]:
         """Stored training-time metrics (original split). Use holdout_* fields for accuracy claims."""
-        variant_upper = variant.upper()
-        if variant_upper in ("C", "ROBERTA", "TRANSFORMER"):
-            return self.get_roberta_benchmark() or {"error": "RoBERTa has not been trained and evaluated yet"}
+        variant_upper = VARIANT_ALIASES.get(variant.upper(), variant.upper())
+        if variant_upper in TRANSFORMERS:
+            spec = TRANSFORMERS[variant_upper]
+            return self._verified(spec["file"]) or {"error": f"{spec['short']} has not been trained and evaluated yet"}
         name = "metrics_b.json" if variant_upper == "B" else "metrics.json"
         data = self._read(name)
         if data is None:
@@ -59,19 +65,43 @@ class ModelRegistry:
         data["holdout_samples"] = report.n
         return data
 
-    def get_roberta_benchmark(self) -> Dict[str, Any]:
+    def _verified(self, name: str) -> Dict[str, Any]:
         """Only metrics produced and marked verified by a real evaluation run."""
-        data = self._read(ROBERTA_METRICS)
+        data = self._read(name)
         return data if data and data.get("verified") is True else {}
+
+    def get_roberta_benchmark(self) -> Dict[str, Any]:
+        return self._verified(TRANSFORMERS["C"]["file"])
+
+    def _transformer_entry(self, variant: str) -> Optional[Dict[str, Any]]:
+        spec = TRANSFORMERS[variant]
+        m = self._verified(spec["file"])
+        if not m:
+            return None
+        deployed = bool(m.get("deployed"))
+        return {
+            "version": m.get("model_version", variant),
+            "name": spec["name"],
+            "variant": variant,
+            "architecture": m.get("architecture", spec["name"]),
+            "accuracy": m.get("accuracy"),
+            "f1_score": m.get("f1_weighted"),
+            "evaluated_on": m.get("evaluated_on"),
+            "status": "Active (Serving)" if deployed else "Trained · Not Deployed",
+            "benchmark": True,
+            "description": (
+                f"Fine-tuned on {m.get('train_samples')} tickets; checkpoint chosen on "
+                f"{m.get('validation_templates')} unseen templates (validation {m.get('validation_accuracy', 0):.1%}). "
+                + ("Served by the API." if deployed else "Not served yet: the API uses Model A until it is hosted.")
+            ),
+        }
 
     def get_all_models(self) -> List[Dict[str, Any]]:
         metrics_a = self._read("metrics.json") or {}
         metrics_b = self._read("metrics_b.json") or {}
         report_a, report_b = holdout_report("A"), holdout_report("B")
         evaluated_on = f"independent holdout (n={report_a.n})"
-        roberta = self.get_roberta_benchmark()
-
-        return [
+        models: List[Dict[str, Any]] = [
             {
                 "version": metrics_a.get("model_version", "v1.0.0"),
                 "name": "Production Intent Classifier",
@@ -96,23 +126,20 @@ class ModelRegistry:
                 "benchmark": False,
                 "description": "Challenger baseline for A/B testing and drift evaluation.",
             },
-            {
-                "version": roberta.get("model_version", "roberta-v1"),
-                "name": "RoBERTa-base Fine-Tuned" if roberta else "RoBERTa-base (planned)",
-                "variant": "C",
-                "architecture": roberta.get("architecture", "RoBERTa-base fine-tuned, served via Hugging Face"),
-                "accuracy": roberta.get("accuracy"),
-                "f1_score": roberta.get("f1_weighted"),
-                "evaluated_on": roberta.get("evaluated_on"),
-                "status": "Benchmark (Verified)" if roberta else "Not Trained",
-                "benchmark": True,
-                "description": (
-                    "Transformer backend served by Hugging Face (MODEL_BACKEND=roberta)."
-                    if roberta else
-                    "Not trained yet. Accuracy will be reported here once the CI holdout gate measures it."
-                ),
-            },
         ]
+        for variant in ("C", "D"):
+            entry = self._transformer_entry(variant)
+            if entry is not None:
+                models.append(entry)
+            elif variant == "C":
+                models.append({
+                    "version": "roberta-v1", "name": "RoBERTa-base (planned)", "variant": "C",
+                    "architecture": "RoBERTa-base fine-tuned, served via Hugging Face",
+                    "accuracy": None, "f1_score": None, "evaluated_on": None,
+                    "status": "Not Trained", "benchmark": True,
+                    "description": "Not trained yet. Accuracy will be reported here once it is measured.",
+                })
+        return models
 
     def get_comparison(self) -> Dict[str, Any]:
         roberta = self.get_roberta_benchmark()

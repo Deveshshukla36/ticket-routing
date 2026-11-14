@@ -46,9 +46,11 @@ def test_model_compare():
     assert "model_a" in data
     assert "model_b" in data
     assert "transformer_benchmark" in data
-    # Verify reported 94% RoBERTa benchmark is preserved
-    # No unverified RoBERTa figure may be reported (the old 94% had no reproducible source).
-    assert data["transformer_benchmark"] == {"status": "not_trained", "verified": False}
+    # Only a verified evaluation run may supply RoBERTa numbers (the old 94% had no source).
+    roberta = data["transformer_benchmark"]
+    assert roberta["verified"] is True and roberta["deployed"] is False
+    assert roberta["evaluated_on"] == "independent holdout (n=200)"
+    assert 0.0 < roberta["accuracy"] < 1.0
     assert 0.0 < data["model_a"]["holdout_accuracy"] < 1.0
     assert data["model_a"]["holdout_samples"] == 200
 
@@ -64,7 +66,18 @@ def test_list_models():
     by_variant = {m["variant"]: m for m in models}
     assert by_variant["A"]["name"] == "Production Intent Classifier"
     assert by_variant["A"]["evaluated_on"] == "independent holdout (n=200)"
-    assert by_variant["C"]["status"] == "Not Trained" and by_variant["C"]["accuracy"] is None
+    for variant in ("C", "D"):  # RoBERTa, BERT: measured on the holdout, not served
+        assert by_variant[variant]["status"] == "Trained · Not Deployed"
+        assert by_variant[variant]["evaluated_on"] == "independent holdout (n=200)"
+        assert 0.0 < by_variant[variant]["accuracy"] < 1.0
+
+
+def test_unverified_transformer_metrics_are_never_reported(tmp_path):
+    from ml.registry import ModelRegistry
+    (tmp_path / "roberta_metrics.json").write_text('{"verified": false, "accuracy": 0.94}')
+    registry = ModelRegistry(models_dir=tmp_path)
+    assert registry.get_roberta_benchmark() == {}
+    assert "error" in registry.get_metrics("C")
 
 
 def test_classify_single_ticket():

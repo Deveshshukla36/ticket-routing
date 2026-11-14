@@ -58,7 +58,7 @@ export default function ModelsPage() {
       </div>
 
       {/* Models Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         {models.map((model) => {
           const isRoBERTa = model.benchmark;
           const isSelected = selectedVariant === model.variant;
@@ -132,11 +132,13 @@ export default function ModelsPage() {
                 Evaluation Metrics: {metrics.model_version || selectedVariant}
               </h3>
               <p className="text-[11px] text-ink-3">
-                Per-class scores from the original training split ({metrics.test_samples} samples; it shares templates with training, so these are optimistic). Holdout accuracy: {formatMetric(metrics.holdout_accuracy)}
+                {metrics.per_class_source === 'holdout'
+                  ? `Per-class scores on the independent holdout (${metrics.test_samples} tickets, scored once after training).`
+                  : `Per-class scores from the original training split (${metrics.test_samples} samples; it shares templates with training, so these are optimistic). Holdout accuracy: ${formatMetric(metrics.holdout_accuracy)}`}
               </p>
             </div>
             <span className="text-xs tabular-nums font-semibold text-accent">
-              Split accuracy: {formatMetric(metrics.accuracy)}
+              {metrics.per_class_source === 'holdout' ? 'Holdout' : 'Split'} accuracy: {formatMetric(metrics.accuracy)}
             </span>
           </div>
 
