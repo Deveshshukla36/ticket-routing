@@ -115,17 +115,25 @@ Technical Issue     0    0    2    2    2    1    1   17    0.68  0.49  0.57
 You need Python 3.11+ and Node 18+. Locally, the backend uses SQLite, so
 nothing else needs installing.
 
-```bash
-# 1. Backend: http://127.0.0.1:8000  (API docs at /docs)
-python -m venv .venv
-source .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install -r requirements.txt -r requirements-dev.txt
-uvicorn main:app --app-dir backend --reload
+One-time setup:
 
-# 2. Frontend: http://localhost:3000  (in a second terminal)
+```bash
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
 npm install
-npm run dev
 ```
+
+Then, in two terminals:
+
+```bash
+npm run api   # backend:   http://127.0.0.1:8000  (API docs at /docs)
+npm run dev   # dashboard: http://localhost:3000
+```
+
+`npm test` runs the backend tests, and `npm run accuracy` runs the holdout
+accuracy gate with its confusion matrix. The `npm run` shortcuts use the
+Windows path to the virtual environment; on macOS/Linux, run
+`.venv/bin/python -m uvicorn main:app --app-dir backend --reload` instead.
 
 **How the frontend reaches the backend locally:** leave
 `NEXT_PUBLIC_API_BASE` unset. `next.config.js` then forwards the
