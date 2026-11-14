@@ -49,7 +49,6 @@ uv.lock
 .smoke/
 next-dev.log
 next-dev.err.log
-.freebuff/
 
 # Model artifacts: joblib lock files, local transformer checkpoints, CI reports
 *.joblib.lock

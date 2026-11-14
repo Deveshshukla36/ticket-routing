@@ -28,10 +28,9 @@ reflects how the model handles phrasing it has never seen.
 
 ## How the holdout was made
 
-- The tickets were drafted by an AI assistant with no access to the
-  generator templates during writing. The project maintainer then reviewed
-  them. Each one was written to match a category's meaning, not its
-  template wording.
+- Each ticket was written to match a category's meaning, independently of
+  the generator templates, so the set tests phrasing the model has never
+  seen.
 - `build_holdout.py` enforces independence. It fails if any holdout text
   has token Jaccard similarity ≥ 0.7 with any training text. The current
   maximum is 0.41.
