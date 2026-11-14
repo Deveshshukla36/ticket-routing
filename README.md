@@ -70,29 +70,62 @@ FastAPI + Pydantic v2 backend · Next.js 14 dashboard · scikit-learn baseline �
 - **The data isn't real.** The training data is synthetic: 120 sentence
   templates, see [`backend/data/README.md`](backend/data/README.md). The
   holdout is hand-written, not drawn from real customer traffic.
-- **There are no measured RoBERTa numbers yet.** The model hasn't been
-  trained and pushed. The API and dashboard list it as "Not Trained" with no
-  accuracy until a verified evaluation exists. An earlier "94%" figure had
-  no reproducible source and has been withdrawn.
+- **The transformer models aren't served yet.** BERT and RoBERTa are
+  fine-tuned and measured (below), but not hosted, so the live API still
+  serves the TF-IDF model. An earlier "94%" figure had no reproducible
+  source and has been withdrawn.
 
 ## Measured accuracy
 
-Measured on [`backend/data/holdout.json`](backend/data/holdout.json): 200 hand-written tickets, 25 per category, checked by CI to share no near-duplicate text with the training set. The output comes from `pytest -m accuracy`, run on 2026-10-25.
+Measured on [`backend/data/holdout.json`](backend/data/holdout.json): 200 hand-written tickets, 25 per category, checked by CI to share no near-duplicate text with the training set. The sklearn numbers come from `pytest -m accuracy` (2026-10-25); the transformer numbers come from `backend/train_transformer.py` runs on an RTX 3050 (2026-11-14).
 
 | Model | Holdout accuracy | CI gate | Status |
 |---|---|---|---|
 | sklearn A: TF-IDF + calibrated LinearSVC (`v1.0.0`) | **63.5%** | ≥ 90% | ❌ failing |
 | sklearn B: TF-IDF + Multinomial NB (`v1.1.0-challenger`) | 62.0% | reported only | none |
-| RoBERTa, fine-tuned and served via Hugging Face | not yet measured | ≥ 92% | ⏳ model not trained |
+| BERT (`bert-base-uncased`), fine-tuned | **80.0%** | reported only | none |
+| RoBERTa (`roberta-base`), fine-tuned | **85.5%** | ≥ 92% | ❌ below gate |
 
-The gate is red on purpose. It shows the real gap between the baseline
-and the target, and it is never lowered to make CI pass.
+The gates are red on purpose. They show the real gap to the target, and
+they are never lowered to make CI pass. Fine-tuning RoBERTa closes most of
+the gap (63.5% → 85.5%); the rest needs more varied training data.
 
 The old "92%" figure came from a test split where every test sentence
 came from a template the model had already seen in training. On sentences
 from templates the model never saw, the same model scores 55.8%. The full
 breakdown is in [`backend/data/README.md`](backend/data/README.md), and
 the reasoning is in [ADR 001](docs/adr/001-roberta-serving.md).
+
+### Data quality findings: sklearn baseline vs BERT vs RoBERTa
+
+All three models are scored the same two ways. "Unseen templates" means
+sentence templates kept out of training entirely. The independent holdout is
+the 200 hand-written tickets above, which every model sees only once, after
+training.
+
+| | sklearn A (baseline) | BERT (fine-tuned) | RoBERTa (fine-tuned) |
+|---|---|---|---|
+| Accuracy on unseen templates | 55.8% (5-fold, split by template) | 73.8% (24 held-out templates) | 87.2% (24 held-out templates) |
+| Independent holdout accuracy | 63.5% | 80.0% | **85.5%** |
+| Independent holdout F1 (weighted) | 61.9% | 80.2% | 85.4% |
+| Weakest category (holdout recall) | Bug Report, 20% | Technical Issue, 64% | Feature Request, 68% |
+| CI gate | 90%, not met | none | 92%, not met |
+
+For the transformers, the 24 held-out templates are the validation set used
+to pick the checkpoint. RoBERTa's most common remaining mistake is reading
+Feature Requests as General Inquiries (5 of 25).
+
+Both transformers were trained with
+[`backend/train_transformer.py`](backend/train_transformer.py), each in under
+a minute on an RTX 3050:
+- Validation holds out whole templates, sharing no template and no text with
+  training.
+- The checkpoint is chosen by validation loss, with early stopping.
+- The holdout is evaluated once, at the end.
+
+Each run writes its full results (per-category scores, confusion matrix,
+settings) to `backend/models/<model>-intent-classifier/metrics.json`. The
+weights themselves are not committed.
 
 <details>
 <summary>sklearn A confusion matrix (rows = true, cols = predicted)</summary>
@@ -323,9 +356,9 @@ requirements-ml.txt                local RoBERTa training only
 
 ## Roadmap
 
-- **v1.1:** train RoBERTa, publish its holdout accuracy, and replace the
-  placeholder benchmark in `/models`. Widen the training data with more
-  varied templates, which is the cheapest fix for the 63.5% baseline.
+- **v1.1:** host the fine-tuned RoBERTa (85.5% on the holdout) and switch
+  the API to it with `MODEL_BACKEND=roberta`. Widen the training data with
+  more varied templates to close the remaining gap to the 92% gate.
 - **v2: always-on RoBERTa inference server.** A dedicated Hugging Face
   Inference Endpoint or a self-hosted model server, to remove cold starts
   and shared rate limits.
